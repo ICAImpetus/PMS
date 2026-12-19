@@ -10,31 +10,31 @@ export const REMARK_INBOUND_TEMPLATES_COPY = [
     category: "Appointment",
     name: "Appointment CaPatient called for appointment with [DoctorName]. Appointment successfully booked on [DateAndTime]. Patient was informed about the appointment details and required instructions ncellation",
     code: "/appointment_cancellation",
-    content: "Patient called to cancel the appointment with [DoctorName] scheduled for [DateAndTime]. Cancellation reason: Reason. Appointment cancelled successfully."
+    content: "Patient called to cancel the appointment with Dr.[DoctorName] scheduled for [DateAndTime]. Cancellation reason: Reason. Appointment cancelled successfully."
   },
   {
     category: "Appointment",
     name: "Appointment Reschedule",
     code: "/appointment_reschedule",
-    content: "Patient requested rescheduling of the appointment with [DoctorName] from  [DateAndTime] to [DateAndTime]. Appointment was Rescheduled/Not Rescheduled."
+    content: "Patient requested rescheduling of the appointment with Dr.[DoctorName] from  [DateAndTime] to [DateAndTime]. Appointment was Rescheduled/Not Rescheduled."
   },
   {
     category: "OPD Timings",
     name: "OPD Timing",
     code: "/opd_timing",
-    content: `Patient enquired about OPD timings for [DoctorName] in [Department]. OPD timing of Time/Days was communicated to the patient.`
+    content: `Patient enquired about OPD timings for Dr.[DoctorName] in [Department]. OPD timing of Time/Days was communicated to the patient.`
   },
   {
     category: "OPD Timings",
     name: "Doctor Availability",
     code: "/doctor_availability",
-    content: "Patient enquired about the availability of [DoctorName] on [DateAndTime]. Doctor availability was confirmed as [Available][Unavailable]. Alternative slot/doctor information was provided."
+    content: "Patient enquired about the availability of Dr.[DoctorName] on [DateAndTime]. Doctor availability was confirmed as [Available][Unavailable]. Alternative slot/doctor information was provided."
   },
   {
     category: "Surgery",
     name: "Surgery Enquiry",
     code: "/surgery_enquiry",
-    content: "Patient enquired about [SurgeryName] under [Department] of [DoctorName] in [CategoryName]. Patient was advised to consult the concerned [DoctorName] in [Department] for clinical assessment and final treatment-related information."
+    content: "Patient enquired about [SurgeryName] under [Department] of Dr.[DoctorName] in [CategoryName]. Patient was advised to consult the concerned Dr.[DoctorName] in [Department] for clinical assessment and final treatment-related information."
   },
   {
     category: "Surgery",
@@ -431,6 +431,320 @@ export const REMARK_INBOUND_TEMPLATES = {
       name: "General Query",
       code: "/general_query",
       content: "Caller wanted to know [Query], shared details."
+    }
+  ]
+};
+export const REMARK_OUTBOUND_TEMPLATES = {
+  "Legacy Data": [
+    {
+      name: "Successfully Connected",
+      code: "/LEG_CONNECTED",
+      content: "Successfully connected with [Patient Name]. Patient details verified and conversation completed regarding [Purpose]."
+    },
+    {
+      name: "Not Answered",
+      code: "/LEG_NOANSWER",
+      content: "Called [Patient Name] on [Mobile Number], but the call was not answered."
+    },
+    {
+      name: "Switched Off",
+      code: "/LEG_SWITCHEDOFF",
+      content: "Attempted to contact [Patient Name], but the mobile number was switched off."
+    },
+    {
+      name: "Number Not Reachable",
+      code: "/LEG_UNREACHABLE",
+      content: "Attempted to contact [Patient Name], but the number was not reachable."
+    },
+    {
+      name: "Wrong Number",
+      code: "/LEG_WRONGNUMBER",
+      content: "Contacted the provided number, but the person confirmed that it does not belong to [Patient Name]."
+    },
+    {
+      name: "Number Does Not Exist",
+      code: "/LEG_INVALIDNUMBER",
+      content: "Attempted to contact [Patient Name], but the number appears to be invalid or does not exist."
+    },
+    {
+      name: "Busy",
+      code: "/LEG_BUSY",
+      content: "Called [Patient Name], but the line was busy. Follow-up required."
+    },
+    {
+      name: "Call Disconnected",
+      code: "/LEG_DISCONNECTED",
+      content: "Call connected with [Patient Name] but got disconnected before the conversation could be completed."
+    },
+    {
+      name: "Callback Requested",
+      code: "/LEG_CALLBACK",
+      content: "Spoke with [Patient Name], who requested a callback on [Callback Date] at [Callback Time]."
+    },
+    {
+      name: "Not Interested",
+      code: "/LEG_NOTINTERESTED",
+      content: "Connected with [Patient Name]. Patient expressed no interest in further communication regarding [Purpose]."
+    }
+  ],
+  "Informative Calls": [
+    {
+      name: "Hospital Information Shared",
+      code: "/INFO_HOSPITAL",
+      content: "Shared information about [Hospital Name], including available facilities and services, with [Patient Name]."
+    },
+    {
+      name: "Doctor Information Shared",
+      code: "/INFO_DOCTOR",
+      content: "Provided details of Dr. [Doctor Name], including speciality, consultation availability and OPD timings."
+    },
+    {
+      name: "OPD Timings Shared",
+      code: "/INFO_OPD",
+      content: "Informed [Patient Name] about OPD timings for [Speciality / Doctor Name]: [Days and Timings]."
+    },
+    {
+      name: "Department Information",
+      code: "/INFO_DEPARTMENT",
+      content: "Shared information regarding the [Department Name] department and its available services."
+    },
+    {
+      name: "Test Information Shared",
+      code: "/INFO_TEST",
+      content: "Provided information about [Test Name], including preparation instructions and availability."
+    },
+    {
+      name: "Admission Process Explained",
+      code: "/INFO_ADMISSION",
+      content: "Explained the hospital admission process and required documentation to [Patient Name / Attendant]."
+    },
+    {
+      name: "Insurance / TPA Information",
+      code: "/INFO_INSURANCE",
+      content: "Shared information regarding [Insurance / TPA Name] acceptance and the applicable process."
+    },
+    {
+      name: "Billing Information Shared",
+      code: "/INFO_BILLING",
+      content: "Provided information regarding estimated charges for [Service / Procedure], subject to hospital confirmation."
+    },
+    {
+      name: "Facilities Information",
+      code: "/INFO_FACILITIES",
+      content: "Informed [Patient Name] about available facilities, including [Facility Details]."
+    },
+    {
+      name: "Information Pending",
+      code: "/INFO_PENDING",
+      content: "Patient requested information regarding [Query]. The information could not be confirmed during the call and requires follow-up."
+    }
+  ],
+  "Marketing Campaigns": [
+    {
+      name: "Campaign Introduction",
+      code: "/MKT_INTRO",
+      content: "Introduced [Campaign Name] to [Patient Name] and explained the key benefits and available services."
+    },
+    {
+      name: "Campaign Interested",
+      code: "/MKT_INTERESTED",
+      content: "[Patient Name] showed interest in [Campaign Name] and requested further details regarding [Service / Offer]."
+    },
+    {
+      name: "Campaign Not Interested",
+      code: "/MKT_NOTINTERESTED",
+      content: "Shared details of [Campaign Name]. Patient expressed no interest at present."
+    },
+    {
+      name: "Health Check-up Promotion",
+      code: "/MKT_HEALTHCHECK",
+      content: "Informed [Patient Name] about the [Health Check-up Package] and its inclusions and applicable charges."
+    },
+    {
+      name: "Special Offer Shared",
+      code: "/MKT_OFFER",
+      content: "Informed [Patient Name] about the offer of [Offer Details], valid until [Validity Date]."
+    },
+    {
+      name: "Campaign Callback",
+      code: "/MKT_CALLBACK",
+      content: "Patient requested a callback regarding [Campaign Name] on [Callback Date] at [Callback Time]."
+    },
+    {
+      name: "Campaign Details Sent",
+      code: "/MKT_DETAILS_SENT",
+      content: "Shared campaign details through [WhatsApp / SMS / Email] on [Date]."
+    },
+    {
+      name: "Appointment Conversion",
+      code: "/MKT_APPOINTMENT",
+      content: "Patient showed interest in [Campaign Name] and agreed to schedule an appointment with [Doctor / Department] on [Date]."
+    },
+    {
+      name: "Campaign Follow-up Pending",
+      code: "/MKT_PENDING",
+      content: "Patient requested additional time to consider [Campaign Name]. Follow-up scheduled for [Date]."
+    },
+    {
+      name: "Campaign Declined",
+      code: "/MKT_DECLINED",
+      content: "Patient declined the campaign after discussion. Reason provided: [Reason]."
+    }
+  ],
+  "Feedback": [
+    {
+      name: "Overall Experience – Positive",
+      code: "/IPD_POSITIVE",
+      content: "Spoke with [Patient Name / Attendant] regarding the inpatient experience. Overall hospital experience was rated [Rating]/5. Feedback: [Details]."
+    },
+    {
+      name: "Overall Experience – Negative",
+      code: "/IPD_NEGATIVE",
+      content: "Spoke with [Patient Name / Attendant]. Patient expressed dissatisfaction with the overall hospital experience due to [Reason]."
+    },
+    {
+      name: "Doctor Consultation Feedback",
+      code: "/IPD_DOCTOR",
+      content: "Collected feedback regarding the treating doctor Dr. [Doctor Name]. Patient response regarding consultation, treatment and communication: [Details]."
+    },
+    {
+      name: "Nursing Care Feedback",
+      code: "/IPD_NURSING",
+      content: "Collected feedback regarding nursing care and patient assistance during admission. Patient response: [Details]."
+    },
+    {
+      name: "Housekeeping Feedback",
+      code: "/IPD_HOUSEKEEPING",
+      content: "Collected feedback regarding room cleanliness, washroom hygiene and housekeeping services. Patient response: [Details]."
+    },
+    {
+      name: "Food Services Feedback",
+      code: "/IPD_FOOD",
+      content: "Collected feedback regarding food quality, hygiene and dietary services during admission. Patient response: [Details]."
+    },
+    {
+      name: "Billing Feedback",
+      code: "/IPD_BILLING",
+      content: "Collected feedback regarding billing transparency, charges and final billing process. Patient response: [Details]."
+    },
+    {
+      name: "Discharge Process Feedback",
+      code: "/IPD_DISCHARGE",
+      content: "Collected feedback regarding discharge coordination, documentation and discharge turnaround time. Patient response: [Details]."
+    },
+    {
+      name: "Complaint / Grievance",
+      code: "/IPD_COMPLAINT",
+      content: "Patient / attendant reported an issue regarding [Department / Service]. Complaint details: [Details]. Forwarded to [Concerned Department / Person]."
+    },
+    {
+      name: "Feedback Not Received",
+      code: "/IPD_NOFEEDBACK",
+      content: "Attempted to collect post-discharge feedback from [Patient Name / Attendant], but feedback could not be obtained due to [Reason]."
+    }
+  ],
+  "Feedback": [
+    {
+      name: "Overall Experience – Positive",
+      code: "/OPD_POSITIVE",
+      content: "Spoke with [Patient Name] regarding the OPD visit. Overall experience was rated [Rating]/5. Feedback: [Details]."
+    },
+    {
+      name: "Overall Experience – Negative",
+      code: "/OPD_NEGATIVE",
+      content: "Spoke with [Patient Name]. Patient expressed dissatisfaction with the OPD experience due to [Reason]."
+    },
+    {
+      name: "Doctor Consultation Feedback",
+      code: "/OPD_DOCTOR",
+      content: "Collected feedback regarding consultation with Dr. [Doctor Name]. Patient response regarding consultation and communication: [Details]."
+    },
+    {
+      name: "Waiting Time Feedback",
+      code: "/OPD_WAITING",
+      content: "Collected feedback regarding waiting time during the OPD visit. Reported waiting time: [Duration]. Patient response: [Details]."
+    },
+    {
+      name: "Registration Process Feedback",
+      code: "/OPD_REGISTRATION",
+      content: "Collected feedback regarding patient registration, token generation and appointment coordination. Patient response: [Details]."
+    },
+    {
+      name: "Staff Behaviour Feedback",
+      code: "/OPD_STAFF",
+      content: "Collected feedback regarding staff behaviour, communication and assistance during the OPD visit. Patient response: [Details]."
+    },
+    {
+      name: "Billing Feedback",
+      code: "/OPD_BILLING",
+      content: "Collected feedback regarding consultation charges, billing transparency and payment process. Patient response: [Details]."
+    },
+    {
+      name: "Diagnostic Services Feedback",
+      code: "/OPD_DIAGNOSTIC",
+      content: "Collected feedback regarding diagnostic services, sample collection and test coordination. Patient response: [Details]."
+    },
+    {
+      name: "Complaint / Grievance",
+      code: "/OPD_COMPLAINT",
+      content: "Patient reported an issue regarding [Department / Service]. Complaint details: [Details]. Forwarded to [Concerned Department / Person]."
+    },
+    {
+      name: "Feedback Not Received",
+      code: "/OPD_NOFEEDBACK",
+      content: "Attempted to collect OPD feedback from [Patient Name], but feedback could not be obtained due to [Reason]."
+    }
+  ],
+  "Missed Calls": [
+    {
+      name: "Successfully Connected",
+      code: "/MC_CONNECTED",
+      content: "Returned the missed call from [Mobile Number]. Connected with [Patient Name] and addressed the query regarding [Purpose]."
+    },
+    {
+      name: "Callback Not Answered",
+      code: "/MC_NOANSWER",
+      content: "Attempted to return the missed call from [Mobile Number], but the patient did not answer."
+    },
+    {
+      name: "Number Busy",
+      code: "/MC_BUSY",
+      content: "Returned the missed call, but the patient's number was busy."
+    },
+    {
+      name: "Switched Off",
+      code: "/MC_SWITCHEDOFF",
+      content: "Attempted callback for the missed call, but the patient's mobile was switched off."
+    },
+    {
+      name: "Number Not Reachable",
+      code: "/MC_UNREACHABLE",
+      content: "Attempted callback for the missed call, but the number was not reachable."
+    },
+    {
+      name: "Wrong Number",
+      code: "/MC_WRONGNUMBER",
+      content: "Returned the missed call, but the person confirmed that the number was incorrect or unrelated to the original enquiry."
+    },
+    {
+      name: "Query Resolved",
+      code: "/MC_RESOLVED",
+      content: "Connected with [Patient Name]. The original missed-call query regarding [Query] was resolved."
+    },
+    {
+      name: "Appointment Requested",
+      code: "/MC_APPOINTMENT",
+      content: "Patient called regarding an appointment with [Doctor Name / Speciality]. Appointment scheduled for [Date] at [Time]."
+    },
+    {
+      name: "Callback Requested",
+      code: "/MC_CALLBACK",
+      content: "Patient requested another callback on [Callback Date] at [Callback Time]."
+    },
+    {
+      name: "No Query / Disconnected",
+      code: "/MC_DISCONNECTED",
+      content: "Callback connected, but the patient disconnected before sharing the query."
     }
   ]
 };

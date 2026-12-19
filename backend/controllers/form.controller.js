@@ -369,8 +369,6 @@ export const getFormById = async (req, res) => {
   try {
     const { formId } = req.params; // Passed in URL e.g., PUT /api/forms/:formId
     const { hosId, branchId } = req.query;
-    const user = req.user;
-    const data = req.body;
 
     // 1. Validation
     if (
@@ -876,6 +874,7 @@ export const getFilledForms = async (req, res) => {
       "callStatus",
       "purpose",
       "followupStatus",
+      "followupMarkCount",
       "createdAt",
       "formData.appointmentSlot",
       "formData.typeOfDisease",
@@ -1667,6 +1666,89 @@ export const uploadFormsCsv = async (req, res) => {
       success: false,
       message: error.message,
     });
+  }
+};
+
+export const markFollowupNotification = async (req, res) => {
+  try {
+    const { hosId, branchId, formId } = req.query;
+    if (
+      !hosId ||
+      !branchId ||
+      !mongoose.isValidObjectId(hosId) ||
+      !mongoose.isValidObjectId(branchId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid hospitalId and branchId are required",
+      });
+    }
+
+    // 2. Doctor ID & Slot ID Validation
+    if (
+      !formId ||
+      !mongoose.isValidObjectId(formId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid formId and slotId are required",
+      });
+    }
+
+    // 3. Hospital Check
+    const hospital = await HospitalModel.findById(hosId)
+      .select("trimmedName name")
+      .lean();
+
+    if (!hospital) {
+      return res.status(404).json({
+        success: false,
+        message: "Hospital not found",
+      });
+    }
+
+    // 4. Dynamic DB Connection
+    const conn = await getConnection(hospital.trimmedName);
+    const FilledFormModel = getFilledFormsModel(conn)
+    const agentId = req.user?._id || req.body?.agentId || null;
+
+    const form = await FilledFormModel.findById(formId);
+    if (!form) {
+      return res.status(404).json({ success: false, message: "Form not found" });
+    }
+
+    const currentCount = form.followupMarkCount || 0;
+    if (currentCount >= 5) {
+      return res.status(200).json({
+        success: true,
+        message: "Already marked 5 times",
+        data: form,
+      });
+    }
+
+    const newCount = currentCount + 1;
+    form.followupMarkCount = newCount;
+
+    if (agentId) {
+      form.followupMarkLogs.push({ markedBy: agentId, markedAt: new Date() });
+    }
+
+    // 5 count poore hote hi permanent completed mark kar dein
+    if (newCount >= 5) {
+      form.followupStatus = "completed";
+    }
+
+    await form.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Marked (${newCount}/5)`,
+      followupMarkCount: form.followupMarkCount,
+      followupStatus: form.followupStatus,
+    });
+  } catch (error) {
+    console.error("Error marking followup:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };
 

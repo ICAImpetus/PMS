@@ -30,6 +30,7 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 // import WatchLaterOutlinedIcon from "@mui/icons-material/WatchLaterOutlined";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import FloatingNewsNotifications from "./FloatingNewsNotifications";
+import WhatsNewModal from "../../../components/customComponents/WhatsNewModal";
 
 const ExecutiveDashboard = () => {
   const navigate = useNavigate();
@@ -37,9 +38,7 @@ const ExecutiveDashboard = () => {
   const hourlyChartInstance = useRef(null);
   const [loadingId, setLoadingId] = useState(null);
   const [modalOpen, setModalOpen] = useState(null);
-  // const [callsModalOpen, setCallsModalOpen] = useState(false);
-  // const [callsDateFilter, setCallsDateFilter] = useState("today");
-  // const [callsTab, setCallsTab] = useState("all");
+  // const [isUpdateBlocking, setIsUpdateBlocking] = useState(false);
   const [formsModalOpen, setFormsModalOpen] = useState(null);
   const [formsTypeFilter, setFormsTypeFilter] = useState("all");
   const [notesModalOpen, setNotesModalOpen] = useState(false);
@@ -160,7 +159,7 @@ const ExecutiveDashboard = () => {
   const handleToggleStatus = async (alertId) => {
     try {
       setLoadingId(alertId);
-      await toggleAlertStatus(alertId);
+      await toggleAlertStatus(selectedHostpital, alertId);
       toast.success("Code alert status updated");
       refetchDashboard();
     } catch (err) {
@@ -225,6 +224,9 @@ const ExecutiveDashboard = () => {
 
   return (
     <>
+      <WhatsNewModal
+      // onBlockingChange={(blocking) => setIsUpdateBlocking(blocking)}
+      />
       <FloatingNewsNotifications onNotificationClick={handleFloatingNotificationClick} />
       {formsModalOpen ? (
         <FilledFormsComponent
@@ -823,6 +825,7 @@ const ExecutiveDashboard = () => {
         <ProfilePopup
           // user={currentUser}
           onClose={() => setModalOpen(null)}
+
         />
       )}
 
@@ -830,7 +833,10 @@ const ExecutiveDashboard = () => {
       {modalOpen === "announcement" && (
         <CodeAnnousementPopup
           onClose={() => setModalOpen(null)}
-          announcements={codeAlertsData}
+          data={codeAlertsData}
+          selectedHostpital={selectedHostpital}
+          selectedBranch={selectedBranch}
+          refetchDashboard={refetchDashboard}
         />
       )}
 

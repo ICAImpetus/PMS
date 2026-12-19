@@ -725,7 +725,8 @@ export const PatientHistory = () => {
 
                                             <TableCell>
                                                 <Typography variant="body2" fontWeight={700} color="#0F172A">
-                                                    {patient?.patientAge || 68} Yrs
+                                                    {patient?.patientAge ? `${patient?.patientAge} Yrs` : "N/A"}
+
                                                 </Typography>
                                                 <Typography variant="caption" color="#94A3B8" fontSize="10px">
                                                     {(patient?.gender || "MALE").toUpperCase()}

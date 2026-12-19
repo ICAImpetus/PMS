@@ -132,6 +132,8 @@ export const GlobalUserContextProvider = ({ children }) => {
 
       localStorage.removeItem("current_user");
       localStorage.removeItem("token");
+      sessionStorage.removeItem("notif_session_marked_v1");
+      sessionStorage.removeItem("app_release_ack_session_v1");
 
       setCurrentUser(null);
 

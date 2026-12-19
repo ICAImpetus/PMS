@@ -2,7 +2,9 @@ import bcrypt from "bcrypt";
 import mongoose, { model } from "mongoose";
 import {
   getAdminAgentModel, getDoctorModel,
-  getBranchModel, getConnection, getHospitalModel, getDepartmentModel, MasterConn
+  getBranchModel, getConnection, getHospitalModel, getDepartmentModel, MasterConn,
+  getAppReleaseModel,
+  getUserReleaseAckModel
 } from "../utils/db.manager.js";
 
 
@@ -1039,5 +1041,217 @@ export const handleMigrateData = async (req, res) => {
       success: false,
       message: "Server error",
     });
+  }
+};
+
+
+
+
+export const createAppRelease = async (req, res) => {
+  try {
+    const { version, title, targetRoles, maxReminders, expiresInDays, modules } = req.body;
+    const { hosId, branchId } = req.query;
+
+    // 1. Validation
+    if (
+      !hosId ||
+      !branchId ||
+      !mongoose.isValidObjectId(hosId) ||
+      !mongoose.isValidObjectId(branchId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid hospitalId, and branchId are required.",
+      });
+    }
+
+    const hospital = await HospitalModel.findById(hosId)
+      .select("trimmedName name")
+      .lean();
+
+    if (!hospital) {
+      return res.status(404).json({
+        success: false,
+        message: "Hospital not found.",
+      });
+    }
+
+    const conn = await getConnection(hospital.trimmedName);
+    const AppReleaseModel = getAppReleaseModel(conn)
+    const newRelease = await AppReleaseModel.create({
+      version,
+      title,
+      targetRoles: targetRoles || [],
+      maxReminders: maxReminders || 5,
+      isActive: true,
+      expiresAt: expiresInDays
+        ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000)
+        : new Date(Date.now() + 45 * 24 * 60 * 60 * 1000), // Default 45 days
+      modules,
+    });
+
+    return res.status(201).json({ success: true, data: newRelease });
+  } catch (err) {
+    console.error("createAppRelease error:", err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+
+export const checkUserReleaseStatus = async (req, res) => {
+  try {
+    const userId = req.user?.id || req.query.userId;
+    const { hosId, branchId } = req.query;
+
+    if (!userId) {
+      return res.status(200).json({ showPopup: false });
+    }
+
+    // 1. Validation
+    if (
+      !hosId ||
+      !branchId ||
+      !mongoose.isValidObjectId(hosId) ||
+      !mongoose.isValidObjectId(branchId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid hospitalId, and branchId are required.",
+      });
+    }
+
+    const hospital = await HospitalModel.findById(hosId)
+      .select("trimmedName name")
+      .lean();
+
+    if (!hospital) {
+      return res.status(404).json({
+        success: false,
+        message: "Hospital not found.",
+      });
+    }
+
+    const conn = await getConnection(hospital.trimmedName);
+    const AppRelease = getAppReleaseModel(conn);
+    const UserReleaseAck = getUserReleaseAckModel(conn);
+
+    // const now = new Date();
+    const latestRelease = await AppRelease.findOne({
+      isActive: true,
+    })
+      .sort({ createdAt: -1 })
+      .lean()
+      ;
+
+
+    if (!latestRelease) {
+      return res.status(200).json({ showPopup: false });
+    }
+
+    const userAck = await UserReleaseAck.findOne({
+      userId,
+      // releaseId: latestRelease._id,
+    }).lean();
+
+    console.log(
+      "userAck", userAck
+    );
+
+
+    const currentCount = userAck?.ackCount || 0;
+    const maxLimit = latestRelease.maxReminders || 5;
+
+    if (currentCount >= maxLimit) {
+      return res.status(200).json({ showPopup: false });
+    }
+
+    return res.status(200).json({
+      showPopup: true,
+      currentCount,
+      maxLimit,
+      release: latestRelease
+    });
+  } catch (err) {
+    console.error("checkUserReleaseStatus error:", err);
+    return res.status(500).json({ showPopup: false });
+  }
+};
+
+// 3. Acknowledge Release & Increment User Count (Max 5)
+export const acknowledgeRelease = async (req, res) => {
+  try {
+    const { releaseId } = req.body;
+    const userId = req.user?.id || req.body.userId;
+    const { hosId, branchId } = req.query;
+
+    if (!userId) {
+      return res.status(200).json({ showPopup: false });
+    }
+
+    // 1. Validation
+    if (
+      !hosId ||
+      !branchId ||
+      !mongoose.isValidObjectId(hosId) ||
+      !mongoose.isValidObjectId(branchId)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid hospitalId, and branchId are required.",
+      });
+    }
+
+    const hospital = await HospitalModel.findById(hosId)
+      .select("trimmedName name")
+      .lean();
+
+    if (!hospital) {
+      return res.status(404).json({
+        success: false,
+        message: "Hospital not found.",
+      });
+    }
+
+    const conn = await getConnection(hospital.trimmedName);
+    const AppRelease = getAppReleaseModel(conn);
+    const UserReleaseAck = getUserReleaseAckModel(conn);
+
+
+    console.log("Acknowledging release:", { releaseId, userId });
+
+    const release = await AppRelease.findById(releaseId).lean();
+    if (!release) {
+      return res.status(404).json({ success: false, message: "Release not found" });
+    }
+
+    const maxLimit = release.maxReminders || 5;
+    let record = await UserReleaseAck.findOne({ releaseId });
+
+    if (record && record.ackCount >= maxLimit) {
+      return res.status(200).json({
+        success: true,
+        ackCount: maxLimit,
+        message: "Acknowledgment limit already reached",
+      });
+    }
+
+    const nextCount = (record?.ackCount || 0) + 1;
+
+    record = await UserReleaseAck.findOneAndUpdate(
+      { releaseId },
+      {
+        $set: { ackCount: nextCount },
+      },
+      { new: true }
+    );
+
+    // console.log("Acknowledgment updated:", record);
+    return res.status(200).json({
+      success: true,
+      message: `Acknowledged (${record.ackCount}/${maxLimit})`,
+    });
+  } catch (err) {
+    console.error("acknowledgeRelease error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
   }
 };

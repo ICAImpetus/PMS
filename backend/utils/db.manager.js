@@ -22,6 +22,8 @@ import { whatsappNodeSchema } from "../models/teanants/whatsappFlowModel.js";
 import { messageSchema } from "../models/teanants/messageModel.js";
 import { leadSchema } from "../models/teanants/leadModel.js";
 import { campFeedSchema } from "../models/teanants/campfeedModel.js";
+import { userReleaseAckSchema } from "../models/teanants/userReleaseAckModel.js";
+import { appReleaseSchema } from "../models/teanants/versionReleaseModel.js";
 
 const connections = {};
 const tenantNameCache = new Map();
@@ -105,6 +107,21 @@ export const getCampFeedDataModel = (conn) => {
     }
     return conn.models.CampFeedModel || conn.model("CampFeedModel", campFeedSchema);
 };
+
+export const getAppReleaseModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+    return conn.models.AppReleaseModel || conn.model("AppRelease", appReleaseSchema);
+};
+
+export const getUserReleaseAckModel = (conn) => {
+    if (!conn) {
+        throw new Error("DB Connection not found");
+    }
+    return conn.models.UserReleaseAckModel || conn.model("UserReleaseAck", userReleaseAckSchema);
+};
+
 
 export const getHospitalModel = (conn) => {
     if (!conn) {

@@ -47,6 +47,10 @@ router.delete(
 );
 router.get("/getMe", auth, userController.getMe);
 
+router.post("/create/release", auth, userController.createAppRelease);
+router.get("/check/releaseStatus", auth, userController.checkUserReleaseStatus);
+router.post("/update/release", auth, userController.acknowledgeRelease);
+
 router.put("/assign-data", auth, userController.handleMigrateData)
 
 export default router;

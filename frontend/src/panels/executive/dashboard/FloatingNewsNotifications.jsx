@@ -6,20 +6,35 @@ import {
   Paper,
   Typography,
   IconButton,
+  Button,
+  Chip,
 } from "@mui/material";
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import EventAvailableRoundedIcon from "@mui/icons-material/EventAvailableRounded";
 import FollowTheSignsRoundedIcon from "@mui/icons-material/FollowTheSignsRounded";
+import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 
 import { useApi } from "../../../api/useApi";
 import { commonRoutes } from "../../../api/apiService";
 import HospitalContext from "../../../contexts/HospitalContexts";
 
+// ─── Storage & Limit Config ────────────────────────────────────────────────
+const MAX_FOLLOWUP_MARKS = 5;
+const SESSION_MARKED_KEY = "notif_session_marked_v1";
+
+const getSessionMarked = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SESSION_MARKED_KEY)) || [];
+  } catch {
+    return [];
+  }
+};
+
 // ─── helpers ───────────────────────────────────────────────────────────────
 
 /**
- * Returns true if the given date string / Date is today (local time).
+- Returns true if the given date string / Date is today (local time).
  */
 const isToday = (dateVal) => {
   if (!dateVal) return false;
@@ -32,7 +47,7 @@ const isToday = (dateVal) => {
 };
 
 /**
- * Returns true if the given date string / Date was 3 or more days ago (local time).
+- Returns true if the given date string / Date was 3 or more days ago (local time).
  */
 const is3DaysAgo = (dateVal) => {
   if (!dateVal) return false;
@@ -47,7 +62,7 @@ const is3DaysAgo = (dateVal) => {
 };
 
 /**
- * Formats a Date-like value or slot string into HH:MM AM/PM string.
+- Formats a Date-like value or slot string into HH:MM AM/PM string.
  */
 const fmtTime = (dateVal, slotStr) => {
   if (slotStr) return slotStr;
@@ -91,12 +106,17 @@ const FloatingNewsNotifications = ({
   const { selectedHostpital, selectedBranch, branches, analytics } = useContext(HospitalContext);
 
   const { request: getFilledForms } = useApi(commonRoutes.getFilledForms);
+  // 👇 Apne backend route ka naam yahan update karein (e.g. commonRoutes.markFollowupNotification)
+  const { request: markFollowupApi } = useApi(commonRoutes.markFollowupNotification);
 
   // All built notification objects
   const [allNotifications, setAllNotifications] = useState([]);
 
   // Currently shown queue
   const [queue, setQueue] = useState([]);
+
+  // Current login session mein mark kiye gaye cards ki list
+  const [sessionMarked, setSessionMarked] = useState(getSessionMarked);
 
   const nextIndexRef = useRef(0);
   const removeTimersRef = useRef([]);
@@ -163,11 +183,13 @@ const FloatingNewsNotifications = ({
     const notifications = [];
     const seenKeys = new Set();
 
-    const pushNotification = (config, message, key, details = {}) => {
+    const pushNotification = (config, message, followupMarkCount, key, details = {}) => {
       if (seenKeys.has(key)) return;
       seenKeys.add(key);
       notifications.push({
         ...config,
+        followupMarkCount,
+        notificationKey: key,
         message,
         ...details,
       });
@@ -175,6 +197,10 @@ const FloatingNewsNotifications = ({
 
     // 2. Process filled forms from API
     rawForms.forEach((form) => {
+      // Backend se aane wala count check karein (5 ya zyada ho toh skip karein)
+      const markCount = Number(form?.followupMarkCount || 0);
+      if (markCount >= MAX_FOLLOWUP_MARKS) return;
+
       const purpose = String(
         form?.purpose ||
         form?.formData?.purpose ||
@@ -196,6 +222,7 @@ const FloatingNewsNotifications = ({
         form?.appointmentSlot?.date ||
         form?.formData?.appointmentSlot?.date ||
         form?.createdAt;
+      form?.followupMarkCount
 
       const followupSt = String(
         form?.followupStatus ||
@@ -238,16 +265,17 @@ const FloatingNewsNotifications = ({
             : "";
 
       const timeStr = fmtTime(rawDate, slotStr);
-
       const agentTag = agentName ? ` (${agentName})` : "";
+      const uniqueId = form?._id || `${patientName}-${rawDate}`;
 
       // Rule 1: Today's Appointment
       if (isAppointmentForm && isToday(rawDate)) {
         pushNotification(
           APPOINTMENT_CONFIG,
           `${patientName}${doctorName ? ` → Dr. ${doctorName}` : ""}${agentTag}${timeStr ? ` at ${timeStr}` : ""}`,
-          `apt-${patientName}-${rawDate}`,
-          { appointmentTime: timeStr }
+          form?.followupMarkCount || 0,
+          `apt-${uniqueId}`,
+          { appointmentTime: timeStr, formId: form?._id, markCount }
         );
       }
 
@@ -261,7 +289,9 @@ const FloatingNewsNotifications = ({
         pushNotification(
           FOLLOWUP_CONFIG,
           `Follow-up due for ${patientName}${department ? ` (${department})` : ""}${agentTag}`,
-          `fol-${patientName}-${rawDate}`
+          form?.followupMarkCount || 0,
+          `fol-${uniqueId}`,
+          { formId: form?._id, markCount }
         );
       }
     });
@@ -269,6 +299,9 @@ const FloatingNewsNotifications = ({
     // 3. Supplementary check from HospitalContext analytics.latestAppointment
     if (Array.isArray(analytics?.latestAppointment)) {
       analytics.latestAppointment.forEach((apt) => {
+        const markCount = Number(apt?.followupMarkCount || 0);
+        if (markCount >= MAX_FOLLOWUP_MARKS) return;
+
         const rawDate = apt?.dateTime || apt?.appointmentSlot?.date || apt?.createdAt;
         const patientName = apt?.patientName || apt?.patientDetails?.patientName || "Patient";
         const doctorName = apt?.doctorName || apt?.doctor?.name || "";
@@ -278,13 +311,14 @@ const FloatingNewsNotifications = ({
           : "";
         const timeStr = fmtTime(rawDate, slotStr);
         const agentTag = agentName ? ` (${agentName})` : "";
+        const uniqueId = apt?._id || `${patientName}-${rawDate}`;
 
         if (isToday(rawDate)) {
           pushNotification(
             APPOINTMENT_CONFIG,
             `${patientName}${doctorName ? ` → Dr. ${doctorName}` : ""}${agentTag}${timeStr ? ` at ${timeStr}` : ""}`,
-            `apt-${patientName}-${rawDate}`,
-            { appointmentTime: timeStr }
+            `apt-${uniqueId}`,
+            { appointmentTime: timeStr, formId: apt?._id, markCount }
           );
         }
       });
@@ -302,6 +336,13 @@ const FloatingNewsNotifications = ({
     // return () => clearInterval(id);
   }, []);
 
+  // Active notifications: jo 5 count se kam hain aur current login session mein mark nahi hue hain
+  const activeNotifications = allNotifications.filter(
+    (item) =>
+      (item.markCount || 0) < MAX_FOLLOWUP_MARKS &&
+      !sessionMarked.includes(item.notificationKey)
+  );
+
   // Hover pause state
   const [isHovered, setIsHovered] = useState(false);
   const isHoveredRef = useRef(false);
@@ -318,14 +359,17 @@ const FloatingNewsNotifications = ({
 
   // ── cycle through notifications and show them one-by-one ─────────────────
   useEffect(() => {
-    if (!allNotifications || allNotifications.length === 0) return;
+    if (!activeNotifications || activeNotifications.length === 0) {
+      setQueue([]);
+      return;
+    }
 
     const addNotification = () => {
       // Pause adding new notifications while user is hovering to read
       if (isHoveredRef.current) return;
 
       const source =
-        allNotifications[nextIndexRef.current % allNotifications.length];
+        activeNotifications[nextIndexRef.current % activeNotifications.length];
       nextIndexRef.current += 1;
 
       const newNotification = {
@@ -334,6 +378,9 @@ const FloatingNewsNotifications = ({
       };
 
       setQueue((prev) => {
+        if (prev.some((item) => item.notificationKey === newNotification.notificationKey)) {
+          return prev;
+        }
         const updated = [...prev, newNotification];
         return updated.slice(-maxVisible);
       });
@@ -341,14 +388,13 @@ const FloatingNewsNotifications = ({
       const scheduleRemove = () => {
         const timer = setTimeout(() => {
           if (isHoveredRef.current) {
-            // Delay removal if user is currently hovering
             scheduleRemove();
           } else {
             setQueue((prev) =>
               prev.filter((item) => item.id !== newNotification.id)
             );
           }
-        }, 1000); // Check again after 1s if hovered
+        }, 1000);
         removeTimersRef.current.push(timer);
       };
 
@@ -376,10 +422,43 @@ const FloatingNewsNotifications = ({
       removeTimersRef.current.forEach(clearTimeout);
       removeTimersRef.current = [];
     };
-  }, [allNotifications, interval, duration, maxVisible]);
+  }, [activeNotifications.length, interval, duration, maxVisible]);
 
-  const handleClose = (id) => {
+  const handleClose = (e, id) => {
+    e.stopPropagation();
     setQueue((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // ── Handler: "Baat Ho Gayi / Follow-up Done" ─────────────────────────────
+  const handleMarkDone = async (e, item) => {
+    e.stopPropagation(); // Card click ko trigger hone se rokne ke liye
+    const key = item.notificationKey;
+
+    // 1. Current login session mein mark karein taaki is login mein dobara na dikhe
+    const updatedSession = [...new Set([...sessionMarked, key])];
+    setSessionMarked(updatedSession);
+    sessionStorage.setItem(SESSION_MARKED_KEY, JSON.stringify(updatedSession));
+
+    // 2. Screen se turant hatayein aur local state mein count +1 karein
+    setQueue((prev) => prev.filter((qItem) => qItem.notificationKey !== key));
+    setAllNotifications((prev) =>
+      prev
+        .map((n) =>
+          n.notificationKey === key
+            ? { ...n, markCount: (n.markCount || 0) + 1 }
+            : n
+        )
+        .filter((n) => (n.markCount || 0) < MAX_FOLLOWUP_MARKS)
+    );
+
+    // 3. Backend API ko call karke DB mein count increment karein (5 hone par backend completed kar dega)
+    if (item.formId && typeof markFollowupApi === "function") {
+      try {
+        await markFollowupApi(selectedHostpital, selectedBranch, item.formId);
+      } catch (err) {
+        console.error("Error updating followup mark count in backend:", err);
+      }
+    }
   };
 
   // Nothing to show
@@ -429,149 +508,217 @@ const FloatingNewsNotifications = ({
           overflow: "hidden",
         }}
       >
-        {queue.map((item, index) => (
-          <Paper
-            key={item.id}
-            elevation={10}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-            onClick={() => onNotificationClick?.(item)}
-            sx={{
-              position: "fixed",
-              right: 24,
-              bottom: -120,
-              width: {
-                xs: "calc(100vw - 32px)",
-                sm: "420px",
-              },
-              maxWidth: 440,
-              p: {
-                xs: 1.3,
-                sm: 1.6,
-              },
-              borderRadius: 2.5,
-              display: "flex",
-              alignItems: "center",
-              gap: 1.4,
-              backgroundColor: "#ffffff",
-              border: "1px solid rgba(15,23,42,0.08)",
-              boxShadow: "0 18px 45px rgba(15,23,42,0.18)",
-              overflow: "hidden",
-              pointerEvents: "auto",
-              animation: `floatingNewsNotification ${duration}ms linear forwards`,
-              animationPlayState: isHovered ? "paused" : "running",
-              transition: "box-shadow 0.2s ease, border-color 0.2s ease",
-              "&:hover": {
-                animationPlayState: "paused",
-                boxShadow: "0 22px 50px rgba(15,23,42,0.28)",
-                borderColor: "rgba(10, 75, 182, 0.35)",
-                cursor: "pointer",
-              },
-              zIndex: 99999 + index,
-            }}
-          >
-            {/* Left Icon */}
-            <Box
+        {queue.map((item, index) => {
+          const currentCount = item?.followupMarkCount || 0;
+
+          return (
+            <Paper
+              key={item.id}
+              elevation={10}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              onClick={() => onNotificationClick?.(item)}
               sx={{
+                position: "fixed",
+                right: 24,
+                bottom: -120,
                 width: {
-                  xs: 40,
-                  sm: 46,
+                  xs: "calc(100vw - 32px)",
+                  sm: "430px",
                 },
-                height: {
-                  xs: 40,
-                  sm: 46,
+                maxWidth: 450,
+                p: {
+                  xs: 1.3,
+                  sm: 1.6,
                 },
-                borderRadius: "50%",
+                borderRadius: 2.5,
                 display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                color: item.color || "#2563eb",
-                backgroundColor: item.bgColor || "rgba(37,99,235,0.10)",
-                "& svg": {
-                  fontSize: {
-                    xs: 21,
-                    sm: 24,
-                  },
-                },
-              }}
-            >
-              {item.icon}
-            </Box>
-
-            {/* Content */}
-            <Box
-              sx={{
-                flex: 1,
-                minWidth: 0,
-              }}
-            >
-              <Typography
-                sx={{
-                  fontSize: {
-                    xs: 10,
-                    sm: 11,
-                  },
-                  fontWeight: 800,
-                  letterSpacing: 1,
-                  color: item.color || "#2563eb",
-                  lineHeight: 1.2,
-                }}
-              >
-                {item.type}
-              </Typography>
-
-              <Typography
-                sx={{
-                  mt: 0.35,
-                  fontSize: {
-                    xs: 13,
-                    sm: 15,
-                  },
-                  lineHeight: 1.35,
-                  fontWeight: 700,
-                  color: "#172033",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: {
-                    xs: "normal",
-                    sm: "nowrap",
-                  },
-                }}
-              >
-                {item.message}
-              </Typography>
-
-              <Typography
-                sx={{
-                  mt: 0.25,
-                  fontSize: {
-                    xs: 10,
-                    sm: 11,
-                  },
-                  color: "#6b7280",
-                }}
-              >
-                {item.appointmentTime || moment().format("hh:mm A")}
-              </Typography>
-            </Box>
-
-            {/* Close Button */}
-            <IconButton
-              size="small"
-              onClick={() => handleClose(item.id)}
-              sx={{
-                flexShrink: 0,
-                color: "#737373",
+                alignItems: "flex-start",
+                gap: 1.4,
+                backgroundColor: "#ffffff",
+                border: "1px solid rgba(15,23,42,0.08)",
+                boxShadow: "0 18px 45px rgba(15,23,42,0.18)",
+                overflow: "hidden",
+                pointerEvents: "auto",
+                animation: `floatingNewsNotification ${duration}ms linear forwards`,
+                animationPlayState: isHovered ? "paused" : "running",
+                transition: "box-shadow 0.2s ease, border-color 0.2s ease",
                 "&:hover": {
-                  backgroundColor: "rgba(0,0,0,0.05)",
+                  animationPlayState: "paused",
+                  boxShadow: "0 22px 50px rgba(15,23,42,0.28)",
+                  borderColor: "rgba(10, 75, 182, 0.35)",
+                  cursor: "pointer",
                 },
+                zIndex: 99999 + index,
               }}
             >
-              <CloseRoundedIcon fontSize="small" />
-            </IconButton>
-          </Paper>
-        ))}
+              {/* Left Icon */}
+              <Box
+                sx={{
+                  width: {
+                    xs: 40,
+                    sm: 44,
+                  },
+                  height: {
+                    xs: 40,
+                    sm: 44,
+                  },
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  mt: 0.3,
+                  color: item.color || "#2563eb",
+                  backgroundColor: item.bgColor || "rgba(37,99,235,0.10)",
+                  "& svg": {
+                    fontSize: {
+                      xs: 21,
+                      sm: 24,
+                    },
+                  },
+                }}
+              >
+                {item.icon}
+              </Box>
+
+              {/* Content */}
+              <Box
+                sx={{
+                  flex: 1,
+                  minWidth: 0,
+                }}
+              >
+                {/* Top Header: Type + Count Badge */}
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1,
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: {
+                        xs: 10,
+                        sm: 11,
+                      },
+                      fontWeight: 800,
+                      letterSpacing: 1,
+                      color: item.color || "#2563eb",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {item.type}
+                  </Typography>
+
+                  <Chip
+                    label={`${currentCount}/${MAX_FOLLOWUP_MARKS}`}
+                    size="small"
+                    sx={{
+                      height: 18,
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      backgroundColor: "#f1f5f9",
+                      color: "#475569",
+                    }}
+                  />
+                </Box>
+
+                {/* Message */}
+                <Typography
+                  sx={{
+                    mt: 0.4,
+                    fontSize: {
+                      xs: 13,
+                      sm: 14.5,
+                    },
+                    lineHeight: 1.35,
+                    fontWeight: 700,
+                    color: "#172033",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: {
+                      xs: "normal",
+                      sm: "nowrap",
+                    },
+                  }}
+                >
+                  {item.message}
+                </Typography>
+
+                {/* Bottom Footer: Time + Baat Ho Gayi Button */}
+                <Box
+                  sx={{
+                    mt: 0.85,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1,
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: {
+                        xs: 10,
+                        sm: 11,
+                      },
+                      color: "#6b7280",
+                    }}
+                  >
+                    {item.appointmentTime || moment().format("hh:mm A")}
+                  </Typography>
+
+                  <Button
+                    size="small"
+                    variant="contained"
+                    startIcon={
+                      <CheckCircleOutlineRoundedIcon
+                        sx={{ fontSize: "14px !important" }}
+                      />
+                    }
+                    onClick={(e) => handleMarkDone(e, item)}
+                    sx={{
+                      textTransform: "none",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      py: 0.25,
+                      px: 1.1,
+                      minHeight: "24px",
+                      borderRadius: 1.5,
+                      backgroundColor: "#16a34a",
+                      boxShadow: "none",
+                      "&:hover": {
+                        backgroundColor: "#15803d",
+                        boxShadow: "none",
+                      },
+                    }}
+                  >
+                    Follow-Up Done  ({currentCount + 1}/{MAX_FOLLOWUP_MARKS})
+                  </Button>
+                </Box>
+              </Box>
+
+              {/* Close Button */}
+              <IconButton
+                size="small"
+                onClick={(e) => handleClose(e, item.id)}
+                sx={{
+                  flexShrink: 0,
+                  color: "#737373",
+                  mt: -0.5,
+                  mr: -0.5,
+                  "&:hover": {
+                    backgroundColor: "rgba(0,0,0,0.05)",
+                  },
+                }}
+              >
+                <CloseRoundedIcon fontSize="small" />
+              </IconButton>
+            </Paper>
+          );
+        })}
       </Box>
     </>,
     document.body

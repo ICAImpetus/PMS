@@ -590,11 +590,17 @@ const AppointmentSlotsSelector = ({
 };
 
 
-const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks", form, handleChange, docProfile }) => {
+const RenderRemarksComponents = ({
+  dynamicDepartments = [],
+  message = "Remarks",
+  form,
+  handleChange,
+  docProfile,
+  callType, // Pass "Outbound" or "Inbound" (or it will read from form.callType)
+}) => {
   const [open, setOpen] = useState(false);
 
   const handleInputChange = (event, newInputValue, reason) => {
-
     if (reason === "reset") return;
 
     handleChange("formData.remarks", newInputValue);
@@ -617,49 +623,101 @@ const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks",
     }
     return map;
   }, [dynamicDepartments]);
+
   const replaceDynamicFields = (rawText) => {
     const data = form.formData || {};
     const formattedDateTime = data?.dateTime
-      ? moment(data.dateTime).format("MMM DD, YYYY") + " " + (data?.appointmentSlot?.start || "") + " - " + (data?.appointmentSlot?.end || "")
+      ? moment(data.dateTime).format("MMM DD, YYYY") +
+      " " +
+      (data?.appointmentSlot?.start || "") +
+      " - " +
+      (data?.appointmentSlot?.end || "")
       : getCurrentDateTime();
+
+    const formattedDate = data?.dateTime
+      ? moment(data.dateTime).format("MMM DD, YYYY")
+      : moment().format("MMM DD, YYYY");
 
     const departmentName = docProfile?.department
       ? departmentMap.get(docProfile.department) || ""
-      : "";
+      : form?.department
+        ? departmentMap.get(form.department) || ""
+        : "";
+
+    const patientName =
+      data?.patientDetails?.name || data?.patientName || "[Patient Name]";
+    const mobileNumber =
+      data?.patientDetails?.mobile ||
+      data?.mobileNumber ||
+      form?.mobile ||
+      "[Mobile Number]";
+
     return rawText
-      .replace(/\[DoctorName\]/gi, !form?.doctor ? "[Doctor Name]" : docProfile?.name || "[Doctor Name]")
-      .replace(/\[Department\]/gi, !form?.department ? "[Department]" : departmentName || "[Department]")
+      .replace(/\[Patient Name\]/gi, patientName)
+      .replace(/\[Mobile Number\]/gi, mobileNumber)
+      .replace(
+        /\[DoctorName\]|\[Doctor Name\]/gi,
+        !form?.doctor ? "[Doctor Name]" : `Dr. ${docProfile?.name}` || "[Doctor Name]"
+      )
+      .replace(
+        /\[Department\]|\[Department Name\]/gi,
+        !form?.department && !docProfile?.department
+          ? "[Department]"
+          : departmentName || "[Department]"
+      )
       .replace(/\[SurgeryName\]/gi, data?.surgeryName || "[Surgery Name]")
-      .replace(/\[CategoryName\]/gi, data?.patientDetails?.category || "[Category Name]")
-      .replace(/\[TestName\]/gi, data?.reportName || "[Test Name]")
-      .replace(/\[CampaignName\]/gi, data?.marketingCampaignName || "[Campaign Name]")
-      .replace(/\[PackageName\]/gi, data?.healthPackageName || "[Package Name]")
-      .replace(/\[DateAndTime\]|\[Date\/Time\]/gi, formattedDateTime || "[Date & Time]");
+      .replace(
+        /\[CategoryName\]/gi,
+        data?.patientDetails?.category || "[Category Name]"
+      )
+      .replace(
+        /\[TestName\]|\[Test Name\]/gi,
+        data?.reportName || "[Test Name]"
+      )
+      .replace(
+        /\[CampaignName\]|\[Campaign Name\]/gi,
+        data?.marketingCampaignName || "[Campaign Name]"
+      )
+      .replace(
+        /\[PackageName\]|\[Health Check-up Package\]/gi,
+        data?.healthPackageName || "[Package Name]"
+      )
+      .replace(/\[Purpose\]/gi, form?.purpose || "[Purpose]")
+      .replace(/\[Date\]/gi, formattedDate)
+      .replace(
+        /\[DateAndTime\]|\[Date\/Time\]/gi,
+        formattedDateTime || "[Date & Time]"
+      );
   };
+
   const handleSelectTemplate = (event, selectedOption) => {
     if (selectedOption && typeof selectedOption === "object") {
-      // Process placeholders using the template content
-      const formattedContent = replaceDynamicFields(
-        selectedOption.content,
-        form,
-        docProfile
-      );
-
-      // Override the remarks field completely with the new template content
+      const formattedContent = replaceDynamicFields(selectedOption.content);
       handleChange("formData.remarks", formattedContent);
-
-      // Close the dropdown immediately
       setOpen(false);
     }
   };
 
-  const template_option = REMARK_INBOUND_TEMPLATES[form.purpose] || REMARK_INBOUND_TEMPLATES_COPY;
+  // Switch between Outbound and Inbound template dictionaries
+  const activeCallType = (callType || form?.callType || "").toLowerCase();
+  const isOutbound = activeCallType === "outbound";
+
+  const templateMap = isOutbound
+    ? REMARK_OUTBOUND_TEMPLATES
+    : REMARK_INBOUND_TEMPLATES;
+
+  const fallbackTemplates = isOutbound
+    ? REMARK_OUTBOUND_TEMPLATES_COPY
+    : REMARK_INBOUND_TEMPLATES_COPY;
+
+  const template_option = templateMap[form?.purpose] || fallbackTemplates;
 
   return (
     <Box sx={{ width: "100%", my: 2, borderRadius: "30px" }}>
       <Autocomplete
-        data-testid='remarks-autocomplete'
+        data-testid="r.emarks-autocomplete"
         componentsProps={{
+
           popper: {
             placement: "bottom-start",
             modifiers: [
@@ -676,16 +734,12 @@ const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks",
         }}
         onClose={() => setOpen(false)}
         options={template_option}
-
-        // Ensures single selected value state
         value={null}
         multiple={false}
-
         getOptionLabel={(option) =>
           typeof option === "string" ? option : option.name
         }
         filterOptions={(options, state) => {
-          // Searches after the last '/' typed
           const query = state.inputValue.split("/").pop().toLowerCase();
           return options.filter(
             (opt) =>
@@ -695,10 +749,9 @@ const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks",
           );
         }}
         onChange={(event, newValue) => {
-          // Trigger your selection handler when a single option is clicked
           if (newValue) {
             handleSelectTemplate(event, newValue);
-            setOpen(false); // Close dropdown immediately upon single selection
+            setOpen(false);
           }
         }}
         onInputChange={handleInputChange}
@@ -730,13 +783,15 @@ const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks",
               >
                 {option.code}
               </Typography>
-              <Chip
-                label={option.category}
-                size="small"
-                color="secondary"
-                variant="outlined"
-                sx={{ fontSize: "10px", height: "20px" }}
-              />
+              {option.category && (
+                <Chip
+                  label={option.category}
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                  sx={{ fontSize: "10px", height: "20px" }}
+                />
+              )}
             </Box>
             <Typography
               variant="body2"
@@ -760,7 +815,7 @@ const RenderRemarksComponents = ({ dynamicDepartments = [], message = "Remarks",
         )}
         renderInput={(params) => (
           <TextField
-            name='remarks-autocomplete'
+            name="remarks-autocomplete"
             {...params}
             label={message}
             required
@@ -3672,7 +3727,7 @@ function Forms() {
             </div>
 
             {selectedDoctor && <DoctorProfileCard hosId={selectedHostpital} doctor={selectedDoctor} />}
-            <div className="input-row">
+            {/* <div className="input-row">
               <div className="input-group textarea-field-container">
                 <label className="required">Remarks</label>
 
@@ -3689,7 +3744,10 @@ function Forms() {
                   rows="3"
                 />
               </div>
-            </div>
+            </div> */}
+            {selectedDoctor && (
+              <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
+            )}
           </div>
         );
 
@@ -3819,20 +3877,7 @@ function Forms() {
 
             </div>
             {selectedDoctor && <DoctorProfileCard hosId={selectedHostpital} doctor={selectedDoctor} />}
-            <div className="input-group textarea-field-container">
-              <label className="required">Remarks</label>
-
-              <textarea
-                name="remarks"
-                className="textarea-field"
-                value={form.formData.remarks}
-                onChange={(e) =>
-                  handleChange("formData.remarks", e.target.value)
-                }
-                required
-                rows="2"
-              />
-            </div>
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
           </div>
         );
 
@@ -3878,22 +3923,7 @@ function Forms() {
               </div>
             </div>
 
-            <div className="input-row">
-              <div className="input-group textarea-field-container">
-                <label className="required">Remarks</label>
-
-                <textarea
-                  className="textarea-field"
-                  value={form.formData.remarks}
-                  onChange={(e) =>
-                    handleChange("formData.remarks", e.target.value)
-
-                  }
-                  required
-                  rows="2"
-                />
-              </div>
-            </div>
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
           </div>
         );
 
@@ -3939,24 +3969,7 @@ function Forms() {
               </div>
             </div>
 
-            <div className="input-row">
-              <div className="input-group textarea-field-container">
-                <label className="required">Remarks</label>
-
-                <textarea
-                  className="textarea-field"
-                  value={form.formData.remarks}
-                  onChange={(e) =>
-                    handleChange(
-                      "formData.remarks",
-                      e.target.value
-                    )
-                  }
-                  required
-                  rows="2"
-                />
-              </div>
-            </div>
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
           </div>
         );
 
@@ -4062,21 +4075,7 @@ function Forms() {
                   })}
                 </div>
 
-                <div className="input-row">
-                  <div className="input-group textarea-field-container">
-                    <label className="required">Remarks</label>
-                    <textarea
-                      name='ipd-remarks-textarea'
-                      className="textarea-field"
-                      value={form.formData.remarks || ""}
-                      onChange={(e) =>
-                        handleChange("formData.remarks", e.target.value)
-                      }
-                      required
-                      rows="3"
-                    />
-                  </div>
-                </div>
+                <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
               </div>
             )}
 
@@ -4155,41 +4154,13 @@ function Forms() {
                   })}
                 </div>
 
-                <div className="input-row">
-                  <div className="input-group textarea-field-container">
-                    <label className="required">Remarks</label>
-                    <textarea
-                      name="opd-remarks-textarea"
-                      className="textarea-field"
-                      value={form.formData.remarks || ""}
-                      onChange={(e) =>
-                        handleChange("formData.remarks", e.target.value)
-                      }
-                      required
-                      rows="3"
-                    />
-                  </div>
-                </div>
+                <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
               </div>
             )}
 
             {(form.formData.feedback?.feedbackType === "noFeedback" ||
               form.formData.feedback?.feedbackType === "notConnected") && (
-                <div className="input-row">
-                  <div className="input-group textarea-field-container">
-                    <label className="required">Remarks</label>
-                    <textarea
-                      className="textarea-field"
-                      value={form.formData.remarks || ""}
-                      onChange={(e) => {
-                        handleChange("callStatus", "Not-Conected");
-                        handleChange("formData.remarks", e.target.value);
-                      }}
-                      required
-                      rows="3"
-                    />
-                  </div>
-                </div>
+                <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
               )}
           </div>
         );
@@ -4356,26 +4327,7 @@ function Forms() {
               )
             }
 
-            <div className="input-row">
-              <div className="input-group textarea-field-container">
-                <label className="required">Remarks</label>
-
-
-                <textarea
-                  name='remarks'
-                  className="textarea-field"
-                  value={form.formData.remarks}
-                  onChange={(e) =>
-                    handleChange(
-                      "formData.remarks",
-                      e.target.value,
-                    )
-                  }
-                  required
-                  rows="3"
-                />
-              </div>
-            </div>
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
           </div >
         );
 
@@ -4489,135 +4441,29 @@ function Forms() {
                   </div>
                 </div>
 
-                <div className="input-row">
-                  <div className="input-group textarea-field-container">
-                    <label className="required">Remarks</label>
+                <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />      <div className="input-row">
 
-                    <textarea
-                      name='remarks'
-                      className="textarea-field"
-                      value={form.formData.remarks}
-                      onChange={(e) =>
-                        handleChange(
-                          "formData.remarks",
-                          e.target.value,
-                        )
-                      }
-                      required
-                      rows="3"
-                    />
-                  </div>
                 </div>
               </>
             )}
 
             {form.formData.missedConnectionStatus === "NotConnected" && (
-              <div className="input-row">
-                <div className="input-group textarea-field-container">
-                  <label className="required">Remarks</label>
-
-
-                  <textarea
-                    name='remarks'
-                    className="textarea-field"
-                    value={form.formData.remarks}
-                    onChange={(e) =>
-                      handleChange(
-                        "formData.remarks",
-                        e.target.value,
-                      )
-                    }
-                    required
-                    rows="3"
-                  />
-                </div>
-              </div>
+              <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
             )}
           </div>
         );
       case "Justdial":
-        return <div className="input-row">
-          <div className="input-group textarea-field-container">
-            <label className="required">Remarks</label>
+        return <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
 
-
-            <textarea
-              className="textarea-field"
-              value={form.formData.remarks}
-              onChange={(e) =>
-                handleChange(
-                  "formData.remarks",
-                  e.target.value,
-                )
-              }
-              required
-              rows="3"
-            />
-          </div>
-        </div>
 
       case "Practo":
-        return <div className="input-row">
-          <div className="input-group textarea-field-container">
-            <label className="required">Remarks</label>
-
-
-            <textarea
-              className="textarea-field"
-              value={form.formData.remarks}
-              onChange={(e) =>
-                handleChange(
-                  "formData.remarks",
-                  e.target.value,
-                )
-              }
-              required
-              rows="3"
-            />
-          </div>
-        </div>
+        return <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
 
       case "Whatsapp":
-        return <div className="input-row">
-          <div className="input-group textarea-field-container">
-            <label className="required">Remarks</label>
-
-
-            <textarea
-              className="textarea-field"
-              value={form.formData.remarks}
-              onChange={(e) =>
-                handleChange(
-                  "formData.remarks",
-                  e.target.value,
-                )
-              }
-              required
-              rows="3"
-            />
-          </div>
-        </div>
+        return <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
 
       case "Facebook":
-        return <div className="input-row">
-          <div className="input-group textarea-field-container">
-            <label className="required">Remarks</label>
-
-
-            <textarea
-              className="textarea-field"
-              value={form.formData.remarks}
-              onChange={(e) =>
-                handleChange(
-                  "formData.remarks",
-                  e.target.value,
-                )
-              }
-              required
-              rows="3"
-            />
-          </div>
-        </div>
+        return <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
 
       default:
         return null;

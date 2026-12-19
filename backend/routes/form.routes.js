@@ -12,6 +12,7 @@ router.get("/forms/:formId", auth, formController.getFormById);
 router.put("/forms/:formId", auth, formController.updateFilledForm);
 router.post("/booked-slots", auth, formController.getBookedSlotsController);
 router.put("/booked-slots/:slotId/unbook", formController.unbookSlotController);
+router.post("/mark-followup", auth, formController.markFollowupNotification);
 router.post("/bulk-upload", auth, uploadDoctorAssets, formController.uploadFormsCsv);
 
 export default router;
