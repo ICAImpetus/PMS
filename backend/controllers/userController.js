@@ -1076,8 +1076,8 @@ export const createAppRelease = async (req, res) => {
       });
     }
 
-    const conn = await getConnection(hospital.trimmedName);
-    const AppReleaseModel = getAppReleaseModel(conn)
+    // const conn = await getConnection(hospital.trimmedName);
+    const AppReleaseModel = getAppReleaseModel(MasterConn)
     const newRelease = await AppReleaseModel.create({
       version,
       title,
@@ -1131,9 +1131,9 @@ export const checkUserReleaseStatus = async (req, res) => {
       });
     }
 
-    const conn = await getConnection(hospital.trimmedName);
-    const AppRelease = getAppReleaseModel(conn);
-    const UserReleaseAck = getUserReleaseAckModel(conn);
+    // const conn = await getConnection(hospital.trimmedName);
+    const AppRelease = getAppReleaseModel(MasterConn);
+    const UserReleaseAck = getUserReleaseAckModel(MasterConn);
 
     // const now = new Date();
     const latestRelease = await AppRelease.findOne({
@@ -1212,9 +1212,9 @@ export const acknowledgeRelease = async (req, res) => {
       });
     }
 
-    const conn = await getConnection(hospital.trimmedName);
-    const AppRelease = getAppReleaseModel(conn);
-    const UserReleaseAck = getUserReleaseAckModel(conn);
+    // const conn = await getConnection(hospital.trimmedName);
+    const AppRelease = getAppReleaseModel(MasterConn);
+    const UserReleaseAck = getUserReleaseAckModel(MasterConn);
 
 
     console.log("Acknowledging release:", { releaseId, userId });
