@@ -50,6 +50,7 @@ export const GlobalHospitalContextProvider = ({ children }) => {
 
 
 
+    // Please dont change the default value of selectedHostpital and selectedBranch, it will break the whole app.
     const [selectedHostpital, setSelectedHostpital] = useState(
         isNonAdmin
             ? currentUser?.hospitals?.[0]?.hospitalId?._id || null

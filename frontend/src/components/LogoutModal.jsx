@@ -13,6 +13,8 @@ const LogoutModal = ({ open, onClose, onLogout }) => {
         onLogout().then(() => {
           setIsSuccess(true);
           // Close the modal after 1.5 seconds when success
+          sessionStorage.removeItem("notif_session_marked_v1");
+          sessionStorage.removeItem("app_release_ack_session_v1");
           setTimeout(() => {
             onClose();
           }, 1500);

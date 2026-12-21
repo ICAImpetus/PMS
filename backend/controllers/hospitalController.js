@@ -4775,7 +4775,7 @@ export const createCodeAnnouncement = async (req, res) => {
 export const createCodeAlert = async (req, res) => {
   try {
     const {
-      BranchId,
+
       depertmentId,
       doctorId,
       code_id,
@@ -4792,15 +4792,15 @@ export const createCodeAlert = async (req, res) => {
         message: "Code ID (code_id) is required",
       });
     }
-    const { hosId } = req.query;
+    const { hosId, branchId } = req.query;
     //console.log(req.body);
 
 
     // Validate IDs
     if (
-      !BranchId ||
+      !branchId ||
       !hosId ||
-      !mongoose.Types.ObjectId.isValid(BranchId) ||
+      !mongoose.Types.ObjectId.isValid(branchId) ||
       !mongoose.Types.ObjectId.isValid(hosId)
     ) {
       return res.status(400).json({
@@ -4838,7 +4838,7 @@ export const createCodeAlert = async (req, res) => {
     const newAlert = new CodeAlertsModel({
       AgentId: req.user.id,
       HospitalId: { hospitalId: hospital?._id, name: hospital?.name },
-      BranchId,
+      BranchId: branchId,
       depertmentId,
       doctorId,
       code_id,

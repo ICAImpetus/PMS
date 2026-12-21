@@ -13,6 +13,20 @@ export const commonRoutes = {
       hosId: selectedHostpital
     }
   }),
+
+  checkUserReleaseStatus: async (hosId, branchId) => API.get("/api/check/releaseStatus", {
+    params: {
+      hosId,
+      branchId
+    },
+  }),
+
+  acknowledgeRelease: (hosId, branchId, releaseId) => API.post("/api/update/release", { releaseId }, {
+    params: {
+      hosId,
+      branchId
+    }
+  }),
   getCampData: (selectedHostpital) => API.get("/api/v2/get-camp-feed", {
     params: {
       hosId: selectedHostpital
@@ -290,12 +304,15 @@ export const commonRoutes = {
 
 
 
-  createCodeAlert: (hosId, data) =>
+  createCodeAlert: (hosId, branchId, data) =>
     API.post(`api/add-code-alert`, data, {
       params: {
-        hosId
+        hosId,
+        branchId
       }
-    }),
+    }
+    ),
+
 
   getFilledForms: (
     page,
@@ -322,6 +339,16 @@ export const commonRoutes = {
 
     return API.get("/api/filled-forms", { params });
   },
+
+  markFollowupNotification: (hosId, branchId, formId) =>
+
+    API.post(`api/mark-followup`, {}, {
+      params: {
+        hosId,
+        branchId,
+        formId
+      }
+    }),
 
   saveFilledForm: (hosId, branchId, data) =>
 
