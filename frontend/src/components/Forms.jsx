@@ -47,6 +47,7 @@ import {
   initialPatientDetails,
   REMARK_INBOUND_TEMPLATES,
   REMARK_INBOUND_TEMPLATES_COPY,
+  REMARK_OUTBOUND_TEMPLATES,
   validateForm
 } from "../panels/superAdmin/hospitalManagement/hospitalForm/components/State";
 import { FORMS_AVAILABLE_COLUMNS } from "../utils/exportUtils";
@@ -653,14 +654,14 @@ const RenderRemarksComponents = ({
       "[Mobile Number]";
 
     return rawText
-      .replace(/\[Patient Name\]/gi, patientName)
-      .replace(/\[Mobile Number\]/gi, mobileNumber)
+      .replace(/\[PatientName\]/gi, patientName)
+      .replace(/\[MobileNumber\]/gi, mobileNumber)
       .replace(
-        /\[DoctorName\]|\[Doctor Name\]/gi,
-        !form?.doctor ? "[Doctor Name]" : `Dr. ${docProfile?.name}` || "[Doctor Name]"
+        /\[DoctorName\]|\[DoctorName\]/gi,
+        !form?.doctor ? "[DoctorName]" : `Dr. ${docProfile?.name}` || "[Doctor Name]"
       )
       .replace(
-        /\[Department\]|\[Department Name\]/gi,
+        /\[Department\]|\[Department\]/gi,
         !form?.department && !docProfile?.department
           ? "[Department]"
           : departmentName || "[Department]"
@@ -668,11 +669,11 @@ const RenderRemarksComponents = ({
       .replace(/\[SurgeryName\]/gi, data?.surgeryName || "[Surgery Name]")
       .replace(
         /\[CategoryName\]/gi,
-        data?.patientDetails?.category || "[Category Name]"
+        data?.patientDetails?.category || "[CategoryName]"
       )
       .replace(
-        /\[TestName\]|\[Test Name\]/gi,
-        data?.reportName || "[Test Name]"
+        /\[TestName\]|\[TestName\]/gi,
+        data?.reportName || "[TestName]"
       )
       .replace(
         /\[CampaignName\]|\[Campaign Name\]/gi,
@@ -680,7 +681,7 @@ const RenderRemarksComponents = ({
       )
       .replace(
         /\[PackageName\]|\[Health Check-up Package\]/gi,
-        data?.healthPackageName || "[Package Name]"
+        data?.healthPackageName || "[PackageName]"
       )
       .replace(/\[Purpose\]/gi, form?.purpose || "[Purpose]")
       .replace(/\[Date\]/gi, formattedDate)
@@ -699,18 +700,24 @@ const RenderRemarksComponents = ({
   };
 
   // Switch between Outbound and Inbound template dictionaries
-  const activeCallType = (callType || form?.callType || "").toLowerCase();
+  const activeCallType = (form?.formType || callType || "").toLowerCase();
   const isOutbound = activeCallType === "outbound";
+
+  console.log(`activeCallType: ${activeCallType} --${isOutbound}`);
 
   const templateMap = isOutbound
     ? REMARK_OUTBOUND_TEMPLATES
     : REMARK_INBOUND_TEMPLATES;
 
-  const fallbackTemplates = isOutbound
-    ? REMARK_OUTBOUND_TEMPLATES_COPY
-    : REMARK_INBOUND_TEMPLATES_COPY;
+  // If purpose matches an array, use it; otherwise flatten all templates into one array
+  const fallbackTemplates = Object.values(templateMap).flat();
 
-  const template_option = templateMap[form?.purpose] || fallbackTemplates;
+  const template_option = Array.isArray(templateMap[form?.purpose])
+    ? templateMap[form?.purpose]
+    : fallbackTemplates;
+
+  console.log(`templateMap: ${JSON.stringify(templateMap)}`);
+  console.log(`template_option: ${JSON.stringify(template_option)}`);
 
   return (
     <Box sx={{ width: "100%", my: 2, borderRadius: "30px" }}>
@@ -740,6 +747,7 @@ const RenderRemarksComponents = ({
           typeof option === "string" ? option : option.name
         }
         filterOptions={(options, state) => {
+          if (!Array.isArray(options)) return [];
           const query = state.inputValue.split("/").pop().toLowerCase();
           return options.filter(
             (opt) =>
@@ -2010,6 +2018,97 @@ function Forms() {
 
 
           </div >
+        );
+      case "InternalCall":
+        return (
+          <div className="sub-section">
+            <h3>Internal Call</h3>
+
+            <div className="input-row">
+              <div className="input-group">
+                <label className="required">Department</label>
+
+                <Autocomplete
+                  sx={{
+                    width: "100%",
+
+                    "& .MuiOutlinedInput-root": {
+                      minHeight: 28,
+                      height: 28,
+                      border: "1px solid var(--border-color)",
+                      borderRadius: "var(--radius)",
+                      backgroundColor: "#fff",
+                      fontSize: "13px",
+
+                      "& fieldset": {
+                        border: "none",
+                      },
+                    },
+
+                    "& .MuiInputBase-input": {
+                      fontSize: "13px",
+                      padding: "0 14px",
+                    },
+                  }}
+                  options={dynamicDepartments || []}
+                  getOptionLabel={(option) => option?.name || ""}
+                  isOptionEqualToValue={(option, value) =>
+                    option._id === value._id
+                  }
+                  value={
+                    dynamicDepartments?.find(
+                      (dept) => dept._id === form?.department
+                    ) || null
+                  }
+                  onChange={(_, newValue) => {
+                    const depId = newValue?._id || "";
+
+                    // doctor clear
+                    handleChange("doctor", null);
+
+                    // department set
+                    handleDepartmentChange(depId);
+                    handleChange("department", depId);
+                  }}
+                  renderInput={(params) => (
+                    <>
+                      <TextField
+                        {...params}
+                        placeholder="Select Department"
+                      />
+                      {/* Hidden native input to enforce HTML5 browser 'required' validation */}
+                      <input
+                        type="text"
+                        value={form?.department || ""}
+                        required
+                        style={{
+                          opacity: 0,
+                          position: "absolute",
+                          pointerEvents: "none",
+                          height: 0,
+                          width: 0,
+                        }}
+                      />
+                    </>
+                  )}
+                />
+              </div>
+              {/* <div className="input-group">
+                <label className="required">Date & Time</label>
+
+                <input
+                  type="datetime-local"
+                  className="input-field"
+                  value={form.formData.dateTime}
+                  onChange={(e) =>
+                    handleChange("formData.dateTime", e.target.value)
+                  }
+                  required
+                />
+              </div> */}
+            </div>
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
+          </div>
         );
 
       case "General Query":
@@ -3973,6 +4072,99 @@ function Forms() {
           </div>
         );
 
+      case "InternalCall":
+        return (
+          <div className="sub-section">
+            <h3>Internal Call</h3>
+
+            <div className="input-row">
+              <div className="input-group">
+                <label className="required">Department</label>
+
+                <Autocomplete
+                  sx={{
+                    width: "100%",
+
+                    "& .MuiOutlinedInput-root": {
+                      minHeight: 28,
+                      height: 28,
+                      border: "1px solid var(--border-color)",
+                      borderRadius: "var(--radius)",
+                      backgroundColor: "#fff",
+                      fontSize: "13px",
+
+                      "& fieldset": {
+                        border: "none",
+                      },
+                    },
+
+                    "& .MuiInputBase-input": {
+                      fontSize: "13px",
+                      padding: "0 14px",
+                    },
+                  }}
+                  options={dynamicDepartments || []}
+                  getOptionLabel={(option) => option?.name || ""}
+                  isOptionEqualToValue={(option, value) =>
+                    option._id === value._id
+                  }
+                  value={
+                    dynamicDepartments?.find(
+                      (dept) => dept._id === form?.department
+                    ) || null
+                  }
+                  onChange={(_, newValue) => {
+                    const depId = newValue?._id || "";
+
+                    // doctor clear
+                    handleChange("doctor", null);
+
+                    // department set
+                    handleDepartmentChange(depId);
+                    handleChange("department", depId);
+                  }}
+                  renderInput={(params) => (
+                    <>
+                      <TextField
+                        {...params}
+                        placeholder="Select Department"
+                      />
+                      {/* Hidden native input to enforce HTML5 browser 'required' validation */}
+                      <input
+                        type="text"
+                        value={form?.department || ""}
+                        required
+                        style={{
+                          opacity: 0,
+                          position: "absolute",
+                          pointerEvents: "none",
+                          height: 0,
+                          width: 0,
+                        }}
+                      />
+                    </>
+                  )}
+                />
+              </div>
+              {/* <div className="input-group">
+                <label className="required">Date & Time</label>
+
+                <input
+                  type="datetime-local"
+                  className="input-field"
+                  value={form.formData.dateTime}
+                  onChange={(e) =>
+                    handleChange("formData.dateTime", e.target.value)
+                  }
+                  required
+                />
+              </div> */}
+            </div>
+
+            <RenderRemarksComponents dynamicDepartments={dynamicDepartments} form={form} handleChange={handleChange} docProfile={{ "name": selectedDoctor?.name, "department": selectedDoctor?.department }} />
+          </div>
+        );
+
       case "Feedback":
         return (
           <div className="sub-section">
@@ -4843,19 +5035,24 @@ function Forms() {
                       </Box>
                     )}
                   </div>
+
                   <div className="input-group">
-                    <label className={isRequired ? "required" : ""} >Patient Name</label>
+                    <label className="required">Patient Name</label>
+
                     <input
+                      name='name'
                       type="text"
                       className="input-field"
                       value={form.formData.patientDetails.patientName}
                       onChange={(e) =>
                         handleChange("formData.patientDetails.patientName", e.target.value)
                       }
-                      required={isRequired}
-                      name='name'
+                      required
                     />
+                    {/* <span className="error-text">Patient Name is Required</span> */}
                   </div>
+
+
                   <div className="input-group">
                     <label>Alternate Mobile</label>
                     <input
@@ -4874,7 +5071,10 @@ function Forms() {
                       name="altmobile"
                     />
                   </div>
+
+
                 </div>
+
 
                 <div className="input-row">
                   <div className="input-group">
@@ -5014,7 +5214,10 @@ function Forms() {
                   </div>
                 </div>
 
+
                 <div className="input-row">
+
+
                   <div className="input-group">
                     <label className={isRequired ? "required" : ""}>Status</label>
                     <div className="gender-buttons">
@@ -5095,6 +5298,8 @@ function Forms() {
                       )}
                     />
                   </div>
+
+
                   <div className="input-group">
                     <label className="required">Call Status</label>
                     <div className="connected-buttons">
@@ -5514,6 +5719,7 @@ function Forms() {
                 </Box>
               )}
             </div>
+
             <div className="input-group">
               <label className="required">Patient Name</label>
 
@@ -5529,6 +5735,7 @@ function Forms() {
               />
               {/* <span className="error-text">Patient Name is Required</span> */}
             </div>
+
 
             <div className="input-group">
               <label className="required">Purpose</label>

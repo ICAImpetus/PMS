@@ -611,7 +611,7 @@ export const PatientHistory = () => {
                         ))}
                     </Box>
 
-                    <Box display="flex" gap={2} alignItems="center">
+                    {/* <Box display="flex" gap={2} alignItems="center">
                         <Box display="flex" alignItems="center" gap={0.5}>
                             <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#10B981" }} />
                             <Typography variant="caption" color="#64748B" fontWeight={600} fontSize="10px">
@@ -630,7 +630,7 @@ export const PatientHistory = () => {
                                 CRITICAL (152)
                             </Typography>
                         </Box>
-                    </Box>
+                    </Box> */}
                 </Box>
             </FilterBox>
 

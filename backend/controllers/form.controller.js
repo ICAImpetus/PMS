@@ -144,7 +144,14 @@ export const createFilledForm = async (req, res) => {
       branchId: branchId
     }).session(session);
 
-    if (!patient || (patient && patient?.patientName !== data.formData.patientDetails?.patientName)) {
+    const isNameChanged =
+      (patient?.patientName || "").trim().toLowerCase() !==
+      (patientName || "").trim().toLowerCase();
+
+    const isAgeChanged = Number(patient?.patientAge) !== Number(
+      data?.formData?.patientDetails?.patientAge);
+
+    if (!patient || isNameChanged || isAgeChanged) {
       isNewPatient = true;
 
       const patientPayload = {
@@ -160,8 +167,8 @@ export const createFilledForm = async (req, res) => {
         },
       };
 
-      patient = await PatientModel.create([patientPayload], { session });
-      patient = patient[0];
+      const created = await PatientModel.create([patientPayload], { session });
+      patient = created[0];
     }
 
     // =========================
