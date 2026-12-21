@@ -427,8 +427,6 @@ export const CodeAnnousementPopup = ({ data, onClose, selectedHostpital, selecte
 
   const { loading: createCodeAlertLoading, request: createCodeAlert, error: createCodeAlertError } = useApi(commonRoutes.createCodeAlert)
   const floors = ["Ground Floor", "First Floor", "ICU"];
-
-
   const [selectedCode, setSelectedCode] = useState(null);
 
   const [form, setForm] = useState({
@@ -461,7 +459,7 @@ export const CodeAnnousementPopup = ({ data, onClose, selectedHostpital, selecte
         description: form.notes,
       };
 
-      const res = await createCodeAlert(selectedHostpital, payload);
+      const res = await createCodeAlert(selectedHostpital, selectedBranch, payload);
       if (res?.success) {
 
         await refetchDashboard()

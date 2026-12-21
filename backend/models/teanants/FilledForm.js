@@ -119,6 +119,13 @@ export const FilledFormSchema = new mongoose.Schema(
       default: null,
     },
 
+    followupMarkCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+
     formData: {
       typeOfDisease: String,
       callerType: String,
