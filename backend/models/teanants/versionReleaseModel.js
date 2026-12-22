@@ -11,12 +11,9 @@ export const appReleaseSchema = new mongoose.Schema(
         expiresAt: { type: Date },
         modules: [
             {
-                moduleName: { type: String },
-                tag: {
-                    type: String,
-                    enum: ["NEW", "IMPROVED", "FIXED"],
-                    default: "NEW",
-                },
+                name: { type: String },
+                code: { type: String },
+
                 description: { type: String },
                 _id: false,
             },
