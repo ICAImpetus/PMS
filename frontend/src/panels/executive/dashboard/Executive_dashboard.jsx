@@ -224,9 +224,9 @@ const ExecutiveDashboard = () => {
 
   return (
     <>
-      <WhatsNewModal
+      {/* <WhatsNewModal */}
       // onBlockingChange={(blocking) => setIsUpdateBlocking(blocking)}
-      />
+      {/* /> */}
       <FloatingNewsNotifications onNotificationClick={handleFloatingNotificationClick} />
       {formsModalOpen ? (
         <FilledFormsComponent
