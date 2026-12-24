@@ -1245,7 +1245,7 @@ export const acknowledgeRelease = async (req, res) => {
       { new: true }
     );
 
-    // console.log("Acknowledgment updated:", record);
+    console.log("Acknowledgment updated:", record);
     return res.status(200).json({
       success: true,
       message: `Acknowledged (${record.ackCount}/${maxLimit})`,

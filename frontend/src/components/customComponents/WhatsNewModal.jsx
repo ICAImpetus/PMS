@@ -31,7 +31,7 @@ const TAG_STYLES = {
 
 const WhatsNewModal = () => {
     const { request: checkRelease } = useApi(commonRoutes.checkUserReleaseStatus);
-    const { request: acknowledgeRelease } = useApi(commonRoutes.acknowledgeRelease);
+    const { request: acknowledgeRelease, error: acknowledgeError } = useApi(commonRoutes.acknowledgeRelease);
 
     const [open, setOpen] = useState(false);
     const [release, setRelease] = useState(null);
@@ -312,6 +312,23 @@ const WhatsNewModal = () => {
                 </Box>
             </DialogContent>
 
+
+            {acknowledgeError && (
+                <Box
+                    sx={{
+                        px: 3,
+                        py: 1.5,
+                        backgroundColor: "#fef2f2",
+                        borderTop: "1px solid #fecaca",
+                    }}
+                >
+                    <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#b91c1c" }}>
+                        {acknowledgeError.message || "An error occurred while acknowledging the release."}
+                    </Typography>
+                </Box>
+            )}
+
+
             <Divider />
 
             {/* Submit Action */}
@@ -319,7 +336,7 @@ const WhatsNewModal = () => {
                 <Button
                     fullWidth
                     variant="contained"
-                    disabled={!isChecked || submitting}
+                    disabled={!isChecked || submitting || Boolean(acknowledgeError)}
                     startIcon={<CheckCircleRoundedIcon />}
                     onClick={handleAcknowledge}
                     sx={{
