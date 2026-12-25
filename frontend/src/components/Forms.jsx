@@ -646,9 +646,9 @@ const RenderRemarksComponents = ({
         : "";
 
     const patientName =
-      data?.patientDetails?.name || data?.patientName || "[Patient Name]";
+      data?.patientDetails?.patientName || data?.patientName || "[PatientName]";
     const mobileNumber =
-      data?.patientDetails?.mobile ||
+      data?.patientDetails?.patientMobile ||
       data?.mobileNumber ||
       form?.mobile ||
       "[Mobile Number]";

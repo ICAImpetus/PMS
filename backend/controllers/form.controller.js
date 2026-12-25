@@ -61,6 +61,7 @@ export const createFilledForm = async (req, res) => {
     }
 
     const mobile = data?.formData?.patientDetails?.patientMobile?.trim();
+    const patientName = data?.formData?.patientDetails?.patientName?.trim();
 
     if (!mobile) {
       return res.status(400).json({
