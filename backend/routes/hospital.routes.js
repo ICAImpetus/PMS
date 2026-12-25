@@ -66,7 +66,7 @@ router.put(
 router.put(
     "/update-doctor-status/:id",
     auth,
-    restrictTo("superadmin", "admin"),
+    restrictTo("superadmin", "admin", "supermanager"),
     uploadDoctorAssets,
     hospitalController.updateDoctorStatus,
 );

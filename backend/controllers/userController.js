@@ -1050,31 +1050,31 @@ export const handleMigrateData = async (req, res) => {
 export const createAppRelease = async (req, res) => {
   try {
     const { version, title, targetRoles, maxReminders, expiresInDays, modules } = req.body;
-    const { hosId, branchId } = req.query;
+    // const { hosId, branchId } = req.query;
 
     // 1. Validation
-    if (
-      !hosId ||
-      !branchId ||
-      !mongoose.isValidObjectId(hosId) ||
-      !mongoose.isValidObjectId(branchId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Valid hospitalId, and branchId are required.",
-      });
-    }
+    // if (
+    //   !hosId ||
+    //   !branchId ||
+    //   !mongoose.isValidObjectId(hosId) ||
+    //   !mongoose.isValidObjectId(branchId)
+    // ) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Valid hospitalId, and branchId are required.",
+    //   });
+    // }
 
-    const hospital = await HospitalModel.findById(hosId)
-      .select("trimmedName name")
-      .lean();
+    // const hospital = await HospitalModel.findById(hosId)
+    //   .select("trimmedName name")
+    //   .lean();
 
-    if (!hospital) {
-      return res.status(404).json({
-        success: false,
-        message: "Hospital not found.",
-      });
-    }
+    // if (!hospital) {
+    //   return res.status(404).json({
+    //     success: false,
+    //     message: "Hospital not found.",
+    //   });
+    // }
 
     // const conn = await getConnection(hospital.trimmedName);
     const AppReleaseModel = getAppReleaseModel(MasterConn)
@@ -1101,35 +1101,35 @@ export const createAppRelease = async (req, res) => {
 export const checkUserReleaseStatus = async (req, res) => {
   try {
     const userId = req.user?.id || req.query.userId;
-    const { hosId, branchId } = req.query;
+    // const { hosId, branchId } = req.query;
 
     if (!userId) {
-      return res.status(200).json({ showPopup: false });
+      return res.status(200).json({ showPopup: false, message: "User ID is required" });
     }
 
     // 1. Validation
-    if (
-      !hosId ||
-      !branchId ||
-      !mongoose.isValidObjectId(hosId) ||
-      !mongoose.isValidObjectId(branchId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Valid hospitalId, and branchId are required.",
-      });
-    }
+    // if (
+    //   !hosId ||
+    //   !branchId ||
+    //   !mongoose.isValidObjectId(hosId) ||
+    //   !mongoose.isValidObjectId(branchId)
+    // ) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Valid hospitalId, and branchId are required.",
+    //   });
+    // }
 
-    const hospital = await HospitalModel.findById(hosId)
-      .select("trimmedName name")
-      .lean();
+    // const hospital = await HospitalModel.findById(hosId)
+    //   .select("trimmedName name")
+    //   .lean();
 
-    if (!hospital) {
-      return res.status(404).json({
-        success: false,
-        message: "Hospital not found.",
-      });
-    }
+    // if (!hospital) {
+    //   return res.status(404).json({
+    //     success: false,
+    //     message: "Hospital not found.",
+    //   });
+    // }
 
     // const conn = await getConnection(hospital.trimmedName);
     const AppRelease = getAppReleaseModel(MasterConn);
@@ -1152,11 +1152,6 @@ export const checkUserReleaseStatus = async (req, res) => {
       userId,
       // releaseId: latestRelease._id,
     }).lean();
-
-    console.log(
-      "userAck", userAck
-    );
-
 
     const currentCount = userAck?.ackCount || 0;
     const maxLimit = latestRelease.maxReminders || 5;
@@ -1182,42 +1177,17 @@ export const acknowledgeRelease = async (req, res) => {
   try {
     const { releaseId } = req.body;
     const userId = req.user?.id || req.body.userId;
-    const { hosId, branchId } = req.query;
 
     if (!userId) {
-      return res.status(200).json({ showPopup: false });
+      return res.status(400).json({ showPopup: false, message: "User ID is required" });
     }
 
-    // 1. Validation
-    if (
-      !hosId ||
-      !branchId ||
-      !mongoose.isValidObjectId(hosId) ||
-      !mongoose.isValidObjectId(branchId)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Valid hospitalId, and branchId are required.",
-      });
+    if (!releaseId || !mongoose.isValidObjectId(releaseId)) {
+      return res.status(400).json({ success: false, message: "Valid releaseId is required" });
     }
 
-    const hospital = await HospitalModel.findById(hosId)
-      .select("trimmedName name")
-      .lean();
-
-    if (!hospital) {
-      return res.status(404).json({
-        success: false,
-        message: "Hospital not found.",
-      });
-    }
-
-    // const conn = await getConnection(hospital.trimmedName);
     const AppRelease = getAppReleaseModel(MasterConn);
     const UserReleaseAck = getUserReleaseAckModel(MasterConn);
-
-
-    console.log("Acknowledging release:", { releaseId, userId });
 
     const release = await AppRelease.findById(releaseId).lean();
     if (!release) {
@@ -1225,29 +1195,27 @@ export const acknowledgeRelease = async (req, res) => {
     }
 
     const maxLimit = release.maxReminders || 5;
-    let record = await UserReleaseAck.findOne({ releaseId });
 
-    if (record && record.ackCount >= maxLimit) {
+    // Check existing limit
+    const existing = await UserReleaseAck.findOne({ releaseId, userId }).lean();
+    if (existing && existing.ackCount >= maxLimit) {
       return res.status(200).json({
         success: true,
-        ackCount: maxLimit,
+        ackCount: existing.ackCount,
         message: "Acknowledgment limit already reached",
       });
     }
 
-    const nextCount = (record?.ackCount || 0) + 1;
-
-    record = await UserReleaseAck.findOneAndUpdate(
-      { releaseId },
-      {
-        $set: { ackCount: nextCount },
-      },
-      { new: true }
+    // Atomically create or increment for THIS user and release
+    const record = await UserReleaseAck.findOneAndUpdate(
+      { releaseId, userId },
+      { $inc: { ackCount: 1 } },
+      { new: true, upsert: true }
     );
 
-    console.log("Acknowledgment updated:", record);
     return res.status(200).json({
       success: true,
+      ackCount: record.ackCount,
       message: `Acknowledged (${record.ackCount}/${maxLimit})`,
     });
   } catch (err) {

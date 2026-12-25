@@ -2155,15 +2155,15 @@ const BranchInfo = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {filteredDoctors.length > 0 ? (
-                      filteredDoctors.map((row, i) => (
+                    {filteredDoctors?.length > 0 ? (
+                      filteredDoctors?.map((row, i) => (
                         <TableRow key={i} hover>
                           <TableCell sx={{ fontWeight: 500 }}>
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                               <Avatar src={
-                                row.profilePreview ||
-                                (typeof row.profilePicture?.imagePath === "string"
-                                  ? row.profilePicture?.imagePath
+                                row?.profilePreview ||
+                                (typeof row?.profilePicture?.imagePath === "string"
+                                  ? row?.profilePicture?.imagePath
                                   : "")
                               } />
                               <span>
@@ -2178,10 +2178,10 @@ const BranchInfo = () => {
                             <SpecialtiesCell specialties={row?.surgeries || []} />
                           </TableCell>
 
-                          <TableCell>{row.contactNumber}</TableCell>
+                          <TableCell>{row?.contactNumber}</TableCell>
                           <TableCell align="center">
                             <Switch
-                              checked={row.isEnabled !== false}
+                              checked={row?.isEnabled !== false}
                               onChange={(e) =>
                                 handleDoctorStatusToggle(
                                   row._id || row.id,

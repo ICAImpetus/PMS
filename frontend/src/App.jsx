@@ -124,6 +124,7 @@ function App() {
           <Route path="/user-management" element={<UserManagement />} />
           <Route path="/roles-permissions" element={<RolesPermissions />} />
           {/* <Route path="/admin-user-management" element={<AdminUserManagement />} /> */}
+          <Route path="/whatsapp-leads" element={<WhatsAppLeads />} />
           <Route path="/admin-audit-logs" element={<AuditLog />} />
         </>
       )}

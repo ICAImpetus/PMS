@@ -2274,7 +2274,7 @@ export const updateDoctorStatus = async (req, res) => {
     // Populate doctor
     const populatedDoctor =
       await DoctorModel.findById(id)
-        .populate("department");
+        .populate({ model: getDepartmentModel(conn), path: "department", select: "name" });
 
     return res.status(200).json({
       success: true,
@@ -2285,10 +2285,10 @@ export const updateDoctorStatus = async (req, res) => {
 
   } catch (error) {
 
-    console.error(
-      "Update doctor error:",
-      error
-    );
+    // console.error(
+    //   "Update doctor error:",
+    //   error
+    // );
 
     return res.status(500).json({
       success: false,
